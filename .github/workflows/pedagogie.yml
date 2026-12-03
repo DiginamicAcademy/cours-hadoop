@@ -14,8 +14,11 @@ name: Pédagogie
 #      course.repository — l'URL de ce dépôt-ci, que la partie pédagogique
 #      clone pour lire le cours ;
 #   4. son workflow « Régénérer les documents » est lancé sur le tag publié :
-#      Claude y écrit RNCP.yaml et syllabus.md, et une pull request y est
-#      ouverte pour relecture.
+#      si le cours a changé depuis la dernière génération, Claude y écrit
+#      RNCP.yaml et syllabus.md, fusionnés dans sa branche principale. Le
+#      syllabus est ensuite recopié à la racine de ce dépôt-ci, et un tag
+#      patch y est posé (v1.2 → v1.2.1) : la release de ce tag porte le
+#      syllabus en PDF.
 #
 # Appelé par le workflow Documents, une fois la release publiée. Se lance aussi
 # à la main depuis un tag (Run workflow → « Use workflow from » → Tags) : c'est
@@ -251,5 +254,5 @@ jobs:
             echo ""
             echo "Dépôt : [$PEDA]($GITHUB_SERVER_URL/$PEDA)"
             echo ""
-            echo "[Régénération lancée]($URL) sur la version \`$GITHUB_REF_NAME\` : une pull request y sera ouverte, à relire avant fusion."
+            echo "[Régénération lancée]($URL) sur la version \`$GITHUB_REF_NAME\`. Si le syllabus change, il sera recopié ici, et un tag patch posé pour le publier en PDF."
           } >> "$GITHUB_STEP_SUMMARY"

@@ -15,12 +15,17 @@ name: Documents
 # sombre) ne sont produites que si `slides.md` existe à la racine. Sinon ces
 # étapes sont simplement sautées.
 #
+# Le syllabus (PDF) n'est produit que si `syllabus.md` existe à la racine. Ce
+# fichier n'est pas écrit à la main : la partie pédagogique du cours l'y
+# recopie, puis pose un tag patch qui déclenche ce workflow.
+#
 # Les fichiers produits portent le nom du cours — le titre de niveau 1 du
 # Readme — pour rester identifiables une fois téléchargés :
 #
 #   MongoDB-Python-support-de-cours.pdf
 #   MongoDB-Python-slides.pdf
 #   MongoDB-Python-slides-white.pptx
+#   MongoDB-Python-syllabus.pdf
 #
 # Le support est crédité : la section `credits` de config.yaml porte la ou les
 # signatures (`authors`) — elles apparaissent sur la page de garde et ouvrent
@@ -990,6 +995,9 @@ jobs:
             echo "::error::Logo vide ou introuvable : $LOGO_URL"
             exit 1
           fi
+          # Gardé pour la page de garde du syllabus, produit à l'étape suivante
+          # avec les mêmes réglages.
+          printf '%s' "$LOGO_B64" > logo.b64
 
           # Le titre part dans des templates HTML : &, < et > doivent être
           # échappés, ici comme dans la page de garde plus bas.
@@ -1178,6 +1186,55 @@ jobs:
           # à la sortie, et là seulement, que le document prend le nom du cours.
           mv support-de-cours.pdf "../dist/${DOC_SLUG}-support-de-cours.pdf"
 
+      # -------------------------------------------------------------- syllabus
+
+      # `syllabus.md` est écrit par la partie pédagogique du cours (le dépôt
+      # privé `<cours>-Peda`), qui le recopie ici à la racine puis pose un tag
+      # patch : c'est ce tag qui le fait produire en PDF dans la release. Voir
+      # le chapitre 05-Partie-pedagogique.md. Son nom ne correspond pas au
+      # motif des chapitres : il n'entre pas dans le support de cours.
+      #
+      # Même mise en page que le support — page de garde, logo en en-tête,
+      # pied de page, feuille de style —, en reprenant les fichiers que
+      # l'étape précédente a laissés dans `build/`.
+      - name: Générer le syllabus en PDF
+        if: hashFiles('syllabus.md') != ''
+        working-directory: build
+        run: |
+          esc_html() {
+            printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
+          }
+
+          # Titre de la page de garde : le premier titre de niveau 1 du
+          # syllabus, à défaut « Syllabus — <cours> ».
+          SYL_TITLE="$(sed -n 's/^# \+//p' ../syllabus.md | head -1)"
+          [ -n "$SYL_TITLE" ] || SYL_TITLE="Syllabus — $DOC_TITLE"
+
+          REPO_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
+          {
+            cat <<GARDE
+          <div class="page-de-garde">
+            <img src="data:image/svg+xml;base64,$(cat logo.b64)" alt="">
+            <h1>$(esc_html "$SYL_TITLE")</h1>
+            <dl>
+              <dt>Cours</dt><dd>$(esc_html "$DOC_TITLE")</dd>
+              <dt>Source</dt><dd><a href="$(esc_html "$REPO_URL")">$(esc_html "$REPO_URL")</a></dd>
+              <dt>Version</dt><dd>$(esc_html "$GITHUB_REF_NAME")</dd>
+            </dl>
+          </div>
+          GARDE
+            printf '\n'
+            cat ../syllabus.md
+          } > syllabus.md
+
+          npx --yes "md-to-pdf@${MD_TO_PDF_VERSION}" syllabus.md \
+            --document-title "$SYL_TITLE" \
+            --launch-options "{\"executablePath\":\"${CHROME_BIN}\"}" \
+            --css "$(cat support.css)" \
+            --pdf-options "$(cat pdf-options.json)"
+
+          mv syllabus.pdf "../dist/${DOC_SLUG}-syllabus.pdf"
+
       # ------------------------------------------------------------- garde-fou
 
       # Marp comme md-to-pdf sortent parfois en code 0 sans avoir écrit de
@@ -1195,6 +1252,11 @@ jobs:
             )
           else
             echo "Pas de slides.md : aucune diapositive attendue."
+          fi
+          if [ -f syllabus.md ]; then
+            expected+=("dist/${DOC_SLUG}-syllabus.pdf")
+          else
+            echo "Pas de syllabus.md : aucun syllabus attendu."
           fi
 
           fail=0

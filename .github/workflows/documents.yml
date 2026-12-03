@@ -995,9 +995,6 @@ jobs:
             echo "::error::Logo vide ou introuvable : $LOGO_URL"
             exit 1
           fi
-          # Gardé pour la page de garde du syllabus, produit à l'étape suivante
-          # avec les mêmes réglages.
-          printf '%s' "$LOGO_B64" > logo.b64
 
           # Le titre part dans des templates HTML : &, < et > doivent être
           # échappés, ici comme dans la page de garde plus bas.
@@ -1194,38 +1191,20 @@ jobs:
       # le chapitre 05-Partie-pedagogique.md. Son nom ne correspond pas au
       # motif des chapitres : il n'entre pas dans le support de cours.
       #
-      # Même mise en page que le support — page de garde, logo en en-tête,
-      # pied de page, feuille de style —, en reprenant les fichiers que
-      # l'étape précédente a laissés dans `build/`.
+      # Même mise en page que le support — logo en en-tête, pied de page,
+      # feuille de style —, en reprenant les fichiers que l'étape précédente a
+      # laissés dans `build/`. Sans page de garde : le syllabus s'ouvre
+      # directement sur son titre et sa fiche signalétique.
       - name: Générer le syllabus en PDF
         if: hashFiles('syllabus.md') != ''
         working-directory: build
         run: |
-          esc_html() {
-            printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
-          }
-
-          # Titre de la page de garde : le premier titre de niveau 1 du
-          # syllabus, à défaut « Syllabus — <cours> ».
+          # Titre du document PDF : le premier titre de niveau 1 du syllabus,
+          # à défaut « Syllabus — <cours> ».
           SYL_TITLE="$(sed -n 's/^# \+//p' ../syllabus.md | head -1)"
           [ -n "$SYL_TITLE" ] || SYL_TITLE="Syllabus — $DOC_TITLE"
 
-          REPO_URL="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}"
-          {
-            cat <<GARDE
-          <div class="page-de-garde">
-            <img src="data:image/svg+xml;base64,$(cat logo.b64)" alt="">
-            <h1>$(esc_html "$SYL_TITLE")</h1>
-            <dl>
-              <dt>Cours</dt><dd>$(esc_html "$DOC_TITLE")</dd>
-              <dt>Source</dt><dd><a href="$(esc_html "$REPO_URL")">$(esc_html "$REPO_URL")</a></dd>
-              <dt>Version</dt><dd>$(esc_html "$GITHUB_REF_NAME")</dd>
-            </dl>
-          </div>
-          GARDE
-            printf '\n'
-            cat ../syllabus.md
-          } > syllabus.md
+          cp ../syllabus.md syllabus.md
 
           npx --yes "md-to-pdf@${MD_TO_PDF_VERSION}" syllabus.md \
             --document-title "$SYL_TITLE" \

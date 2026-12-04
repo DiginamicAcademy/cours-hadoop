@@ -153,6 +153,17 @@ def verifier_config(hors_ligne):
     if isinstance(duree, bool) or not isinstance(duree, (int, float)) or duree <= 0:
         erreur("course.timing doit donner la durée du module en jours (nombre positif).", cle("timing") or cle("course"))
 
+    # Facultatives : absentes, le cours se tient en mode mixte, avec un
+    # formateur ou une formatrice.
+    for champ, valeurs, sens in (
+        ("location", ("présentiel", "distanciel", "mixte"), "le mode de déroulement"),
+        ("supervision", ("formateur", "autonomie", "autoformation"), "l'encadrement"),
+    ):
+        valeur = course.get(champ)
+        if valeur is not None and valeur not in valeurs:
+            attendu = ", ".join(f'"{v}"' for v in valeurs)
+            erreur(f"course.{champ} donne {sens} : {attendu}, ou absent. Reçu : {valeur!r}.", cle(champ))
+
     if not hors_ligne:
         for titre in valides:
             verifier_fiche(titre, blocs_par_titre.get(titre, []), texte, erreur, avertir)

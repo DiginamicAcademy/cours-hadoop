@@ -14,6 +14,9 @@ course:
     - RNCP40573
   RNCPBloc: []  ## aucun bloc de compétences n'est revendiqué par ce cours.
   timing: 5     ## durée prévue en jours (4 jours de cours + 1 jour de TP)
+  location: "mixte" ## facultatif : "présentiel", "distanciel" ou "mixte" (défaut : "mixte")
+  supervision: "formateur" ## facultatif : "formateur" (avec formateur ou formatrice), "autonomie",
+                           ## ou "autoformation" (auto-formation connexe à un cours) ; défaut : "formateur"
 
 credits:
   authors: ## signataires du cours, dans l'ordre où ils doivent apparaître
